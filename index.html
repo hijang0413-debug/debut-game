@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프로듀스 H2H: 국민 프로듀서 오디션 심사 게임</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background: radial-gradient(circle at top, #3b0764 0%, #1e1b4b 45%, #090d16 100%);
+            min-height: 100vh;
+            color: #fff;
+            user-select: none;
+        }
+        .font-sans-kr {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        /* 프듀 스타일 핑크-퍼플 네온 글로우 */
+        .pd-glow {
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.45), inset 0 0 15px rgba(236, 72, 153, 0.2);
+        }
+        .pd-text-glow {
+            text-shadow: 0 0 12px rgba(244, 114, 182, 0.85), 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        /* 등급 배지 색상 */
+        .grade-A { background: linear-gradient(135deg, #ec4899, #db2777); border-color: #fbcfe8; color: #fff; }
+        .grade-B { background: linear-gradient(135deg, #f97316, #ea580c); border-color: #fed7aa; color: #fff; }
+        .grade-C { background: linear-gradient(135deg, #eab308, #ca8a04); border-color: #fef08a; color: #1f2937; }
+        .grade-D { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #bbf7d0; color: #fff; }
+        .grade-F { background: linear-gradient(135deg, #64748b, #475569); border-color: #cbd5e1; color: #fff; }
+
+        @keyframes stageBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.06); }
+        }
+        .animate-stage {
+            animation: stageBounce 1.1s infinite ease-in-out;
+        }
+        @keyframes spotSweep {
+            0%, 100% { transform: rotate(-12deg); opacity: 0.45; }
+            50% { transform: rotate(12deg); opacity: 0.85; }
+        }
+        .spotlight-beam {
+            animation: spotSweep 2.6s infinite ease-in-out;
+            transform-origin: top center;
+        }
+        .btn-press {
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.94);
+        }
+        /* 삼각형 피라미드 좌석 스타일 */
+        .pyramid-seat {
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+        }
+        /* 무대 공연 연출 애니메이션 */
+        @keyframes danceMove {
+            0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+            25% { transform: translateX(-14px) rotate(-8deg) scale(1.08); }
+            50% { transform: translateX(0) translateY(-12px) scale(1.12); }
+            75% { transform: translateX(14px) rotate(8deg) scale(1.08); }
+        }
+        .animate-dance {
+            animation: danceMove 0.7s infinite ease-in-out;
+        }
+        @keyframes mistakeShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-10px) rotate(-12deg); }
+            40% { transform: translateX(10px) rotate(12deg); }
+            60% { transform: translateX(-8px) rotate(-8deg); }
+            80% { transform: translateX(8px) rotate(8deg); }
+        }
+        .animate-mistake {
+            animation: mistakeShake 0.4s ease-in-out 2;
+        }
+        @keyframes popFloat {
+            0% { transform: translateY(12px) scale(0.7); opacity: 0; }
+            20% { transform: translateY(0) scale(1.05); opacity: 1; }
+            85% { transform: translateY(-6px) scale(1); opacity: 1; }
+            100% { transform: translateY(-16px) scale(0.95); opacity: 0; }
+        }
+        .event-bubble {
+            animation: popFloat 1.5s forwards ease-out;
+        }
+        @keyframes lightstickWave {
+            0%, 100% { transform: rotate(-18deg) translateY(0); }
+            50% { transform: rotate(18deg) translateY(-4px); }
+        }
+        .crowd-stick {
+            display: inline-block;
+            animation: lightstickWave 0.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-center">
+
+    <!-- 상단 프로그램 헤더 -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-4 bg-black/50 backdrop-blur-md border border-pink-500/40 rounded-2xl px-4 py-3 pd-glow">
+        <div class="flex items-center gap-2.5">
+            <span class="bg-pink-600 text-white text-xs sm:text-sm px-2.5 py-1 rounded-full font-bold tracking-wider">Mnet STYLE</span>
+            <h1 class="text-xl sm:text-3xl text-pink-300 pd-text-glow tracking-wide">PRODUCE H2H : 하츠투하츠 오디션</h1>
+        </div>
+        <div class="flex items-center gap-3 text-xs sm:text-sm">
+            <span id="phase-badge" class="bg-purple-900/90 border border-pink-400 px-3 py-1 rounded-full text-pink-200">
+                STAGE 1. 소속사 등급 평가
+            </span>
+            <span id="judge-strictness" class="bg-gray-900 border border-gray-600 px-3 py-1 rounded-full text-amber-300">
+                심사 기준: 공정함 ⚖️
+            </span>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         화면 1: 타이틀 & 오프닝
+         ========================================== -->
+    <section id="intro-screen" class="w-full max-w-3xl bg-gray-950/90 border-2 border-pink-500 rounded-3xl p-6 sm:p-10 text-center pd-glow">
+        <div class="inline-block bg-gradient-to-r from-pink-500 via-fuchsia-500 to-indigo-500 text-white px-4 py-1 rounded-full text-sm mb-3 shadow-lg">
+            💎 12명의 연습생 중 단 8명만이 하츠투하츠(Hearts2Hearts)로 데뷔한다! 💎
+        </div>
+        <h2 class="text-4xl sm:text-6xl text-white pd-text-glow mb-4 leading-tight">
+            당신의 소녀에게<br><span class="text-pink-400">등급을 부여하세요!</span>
+        </h2>
+        <p class="text-gray-300 font-sans-kr text-sm sm:text-base max-w-xl mx-auto mb-7 leading-relaxed">
+            당신은 대한민국 최고 아이돌 오디션의 <strong>메인 심사위원 겸 국민 프로듀서 대표</strong>입니다.<br>
+            연습생들의 라이브 무대를 지켜보고 <strong>A ~ F 등급</strong>을 매기며, 라이벌 미션 배틀 심사를 거쳐 최종 데뷔조 <strong>TOP 8</strong>을 완성하세요!
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 text-left">
+            <div class="bg-pink-950/50 border border-pink-500/40 p-4 rounded-2xl">
+                <div class="text-2xl mb-1">🅰️ 1~2단계: 등급 & 센터 선발</div>
+                <p class="text-xs text-gray-300 font-sans-kr">무대 평가 후 A~F 등급을 부여하고, 타이틀곡 센터 발탁 및 등급 재조정을 진행합니다.</p>
+            </div>
+            <div class="bg-purple-950/50 border border-purple-500/40 p-4 rounded-2xl">
+                <div class="text-2xl mb-1">🔥 3~4단계: 배틀 & 콘셉트 방출</div>
+                <p class="text-xs text-gray-300 font-sans-kr">1:1 라이벌 배틀과 콘셉트 매칭 심사를 거쳐 하위 2명을 방출하고 TOP 10을 선발합니다.</p>
+            </div>
+            <div class="bg-indigo-950/50 border border-indigo-500/40 p-4 rounded-2xl">
+                <div class="text-2xl mb-1">👑 5단계: 파이널 데뷔조</div>
+                <p class="text-xs text-gray-300 font-sans-kr">생방송 문자 투표와 모든 심사 점수를 합산해 최종 1위 센터와 TOP 8을 발표합니다.</p>
+            </div>
+        </div>
+
+        <button onclick="startAudition()" class="w-full sm:w-auto px-10 py-4 rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 text-white text-2xl sm:text-3xl border-2 border-white shadow-xl btn-press cursor-pointer">
+            오디션 심사 시작하기 🎬
+        </button>
+    </section>
+
+    <!-- ==========================================
+         화면 2: 1라운드 - 소속사 등급 평가 무대
+         ========================================== -->
+    <section id="round1-screen" class="hidden w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- 왼쪽: 오디션 무대 & 퍼포먼스 중계 -->
+        <div class="lg:col-span-7 bg-gray-950/90 border-2 border-pink-500 rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden pd-glow">
+            <!-- 스포트라이트 연출 -->
+            <div class="spotlight-beam absolute -top-10 left-1/4 w-32 h-72 bg-gradient-to-b from-pink-400/35 to-transparent pointer-events-none"></div>
+            <div class="spotlight-beam absolute -top-10 right-1/4 w-32 h-72 bg-gradient-to-b from-sky-400/35 to-transparent pointer-events-none" style="animation-delay: -1.3s;"></div>
+
+            <div class="flex justify-between items-center z-10 mb-2">
+                <span id="r1-progress" class="bg-pink-600 text-white px-3 py-1 rounded-full text-sm">
+                    참가자 1 / 12
+                </span>
+                <div class="flex items-center gap-2">
+                    <span id="r1-live-badge" class="bg-red-600 text-white text-xs px-2.5 py-1 rounded-full font-bold animate-pulse">
+                        ● ON AIR 무대 진행중
+                    </span>
+                    <span id="r1-agency" class="text-xs sm:text-sm text-pink-300 font-sans-kr bg-white/10 px-3 py-1 rounded-full">
+                        소속: SM 엔터테인먼트
+                    </span>
+                </div>
+            </div>
+
+            <!-- 실제 라이브 콘서트 무대 뷰포트 -->
+            <div id="stage-viewport" class="my-2 pt-4 pb-3 px-4 rounded-2xl bg-gradient-to-b from-purple-950 via-indigo-950 to-gray-950 border-2 border-pink-500/50 text-center relative z-10 overflow-hidden shadow-inner">
+                
+                <!-- 무대 상단 전광판 & 진행 바 -->
+                <div class="flex items-center justify-between text-[11px] font-sans-kr text-pink-200 mb-1">
+                    <span id="r1-song">♪ The Chase - Hearts2Hearts</span>
+                    <div class="flex items-center gap-2">
+                        <span id="stage-timer-text" class="text-amber-300 font-bold">하이라이트 무대 중...</span>
+                        <button type="button" onclick="skipStageToEnd()" class="bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 border border-amber-400/50 px-2 py-0.5 rounded text-[10px] cursor-pointer">
+                            하이라이트 스킵 ⏩
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-black/70 rounded-full overflow-hidden mb-3 border border-white/10">
+                    <div id="stage-progress-bar" class="h-full bg-gradient-to-r from-pink-500 via-fuchsia-400 to-amber-400 w-0 transition-all duration-75"></div>
+                </div>
+
+                <!-- 무대 중앙 공연 영역 (실수 / 매력 / 카메라 줌 연출) -->
+                <div class="relative py-4 rounded-xl bg-black/45 border border-white/10 mb-3 min-h-[175px] flex flex-col items-center justify-center">
+                    <!-- 실시간 이벤트 말풍선 (매력 발산 or 실수 발생) -->
+                    <div id="stage-event-banner" class="min-h-[34px] mb-1 flex items-center justify-center">
+                        <span class="bg-white/10 text-pink-200 text-xs sm:text-sm px-3 py-1 rounded-full font-sans-kr">
+                            🎵 전주가 시작되며 무대 조명이 켜집니다!
+                        </span>
+                    </div>
+
+                    <!-- 춤추는 연습생 전신 라이브 무대 캔버스 -->
+                    <div class="relative w-full max-w-md mx-auto my-1 rounded-xl overflow-hidden border border-pink-400/40 bg-gray-950 shadow-lg">
+                        <canvas id="stage-canvas" class="w-full h-[180px] sm:h-[200px] block"></canvas>
+                        <span id="r1-stage-fx" class="absolute top-2 right-3 text-2xl pointer-events-none">✨</span>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-2 mt-1">
+                        <h3 id="r1-name" class="text-2xl sm:text-3xl text-white">지우</h3>
+                        <span id="r1-role-tag" class="text-xs bg-pink-500/30 border border-pink-400 text-pink-200 px-2 py-0.5 rounded-full font-sans-kr">올라운더</span>
+                    </div>
+
+                    <!-- 현장 관객석 실시간 반응 & 응원봉 바 -->
+                    <div class="mt-3 w-full max-w-md mx-auto bg-gray-900/90 border border-purple-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1 text-base shrink-0" id="crowd-lightsticks">
+                            <span class="crowd-stick">💖</span>
+                            <span class="crowd-stick" style="animation-delay: -0.2s;">🌟</span>
+                            <span class="crowd-stick" style="animation-delay: -0.4s;">💖</span>
+                        </div>
+                        <div id="crowd-reaction-text" class="text-xs sm:text-sm font-sans-kr text-amber-200 font-bold truncate">
+                            관객석: "와아아!! 비주얼 대박이다!!"
+                        </div>
+                        <div class="text-xs font-sans-kr text-pink-300 shrink-0">
+                            열기 <span id="crowd-hype-score" class="font-bold text-white">75%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 무대 중 포착된 실수 / 매력 / 실력 리포트 -->
+                <div class="grid grid-cols-3 gap-2 max-w-md mx-auto text-xs font-sans-kr mb-2">
+                    <div class="bg-black/60 border border-rose-500/40 p-2 rounded-xl">
+                        <div class="text-gray-400">🎤 보컬/라이브</div>
+                        <div id="r1-vocal-eval" class="text-rose-300 font-bold mt-0.5">안정적 라이브</div>
+                    </div>
+                    <div class="bg-black/60 border border-pink-500/40 p-2 rounded-xl">
+                        <div class="text-gray-400">💘 매력 포인트</div>
+                        <div id="r1-charm-eval" class="text-pink-300 font-bold mt-0.5">엔딩 요정 윙크</div>
+                    </div>
+                    <div class="bg-black/60 border border-amber-500/40 p-2 rounded-xl">
+                        <div class="text-gray-400">⚠️ 돌발 실수</div>
+                        <div id="r1-mistake-eval" class="text-amber-300 font-bold mt-0.5">실수 없음!</div>
+                    </div>
+                </div>
+
+                <!-- 트레이너 코멘트 & 다시보기 버튼 -->
+                <div class="bg-pink-950/60 border border-pink-400/40 rounded-xl p-2.5 text-xs font-sans-kr text-pink-100 flex items-center justify-between gap-2">
+                    <div class="text-left">
+                        💬 <strong>트레이너단:</strong> <span id="r1-hint">"무대 감상 중..."</span>
+                    </div>
+                    <button type="button" onclick="replayCurrentStage()" class="shrink-0 bg-pink-600/80 hover:bg-pink-500 text-white px-2.5 py-1 rounded-lg text-[11px] border border-pink-300 cursor-pointer">
+                        무대 다시보기 🔁
+                    </button>
+                </div>
+            </div>
+
+            <!-- 심사위원 등급 선택 버튼 (A ~ F) -->
+            <div class="z-10">
+                <div id="grade-instruction" class="text-center text-xs sm:text-sm text-amber-300 mb-2">
+                    👀 무대 위 실수와 매력, 관객 반응을 끝까지 지켜본 뒤 등급을 눌러주세요!
+                </div>
+                <div class="grid grid-cols-5 gap-2">
+                    <button onclick="assignGrade('A')" class="btn-press grade-A border-2 rounded-2xl py-3 flex flex-col items-center cursor-pointer shadow-lg">
+                        <span class="text-2xl sm:text-3xl font-black">A</span>
+                        <span class="text-[11px] font-sans-kr">완벽 그 자체</span>
+                    </button>
+                    <button onclick="assignGrade('B')" class="btn-press grade-B border-2 rounded-2xl py-3 flex flex-col items-center cursor-pointer shadow-lg">
+                        <span class="text-2xl sm:text-3xl font-black">B</span>
+                        <span class="text-[11px] font-sans-kr">데뷔권 실력</span>
+                    </button>
+                    <button onclick="assignGrade('C')" class="btn-press grade-C border-2 rounded-2xl py-3 flex flex-col items-center cursor-pointer shadow-lg">
+                        <span class="text-2xl sm:text-3xl font-black">C</span>
+                        <span class="text-[11px] font-sans-kr">성장 가능성</span>
+                    </button>
+                    <button onclick="assignGrade('D')" class="btn-press grade-D border-2 rounded-2xl py-3 flex flex-col items-center cursor-pointer shadow-lg">
+                        <span class="text-2xl sm:text-3xl font-black">D</span>
+                        <span class="text-[11px] font-sans-kr">연습 더 필요</span>
+                    </button>
+                    <button onclick="assignGrade('F')" class="btn-press grade-F border-2 rounded-2xl py-3 flex flex-col items-center cursor-pointer shadow-lg">
+                        <span class="text-2xl sm:text-3xl font-black">F</span>
+                        <span class="text-[11px] font-sans-kr">기본기 부족</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 실시간 등급 피라미드 현황판 -->
+        <div class="lg:col-span-5 bg-gray-950/90 border-2 border-purple-500/60 rounded-3xl p-5 flex flex-col justify-between">
+            <div>
+                <h3 class="text-xl text-pink-300 mb-3 flex items-center justify-between">
+                    <span>📊 실시간 등급 배정 현황</span>
+                    <span id="judge-accuracy-badge" class="text-xs font-sans-kr bg-purple-900 px-2.5 py-1 rounded-full text-purple-200">
+                        안목 지수: 100%
+                    </span>
+                </h3>
+                <div id="grade-board" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                    <!-- JS로 등급별 배정된 연습생 표시 -->
+                </div>
+            </div>
+
+            <div class="mt-4 bg-black/70 border border-gray-700 rounded-2xl p-3 text-xs sm:text-sm font-sans-kr text-gray-200 min-h-[54px] flex items-center" id="r1-log">
+                연습생의 무대를 보고 A~F 등급 버튼을 눌러주세요!
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         화면 2-2: 2라운드 - 타이틀곡 센터 선발전 & 등급 재조정
+         ========================================== -->
+    <section id="center-screen" class="hidden w-full max-w-4xl bg-gray-950/90 border-2 border-amber-400 rounded-3xl p-5 sm:p-8 pd-glow">
+        <div class="text-center mb-5">
+            <span class="bg-amber-500 text-gray-950 font-bold px-4 py-1 rounded-full text-sm">STAGE 2. 타이틀곡 〈내꺼야 (Pick Me)〉 평가</span>
+            <h2 class="text-3xl sm:text-4xl text-white mt-2 pd-text-glow">👑 센터 선발전 & 등급 재조정 👑</h2>
+            <p class="text-amber-200 font-sans-kr text-xs sm:text-sm mt-1">
+                합숙 트레이닝 중간 점검 결과입니다! 등급을 조정할 연습생을 클릭해 변경한 뒤, <strong>타이틀곡 센터 1명</strong>을 최종 지목하세요!
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 왼쪽: 등급 재조정 리스트 -->
+            <div class="lg:col-span-7 bg-black/50 border border-purple-500/40 rounded-2xl p-4">
+                <h3 class="text-lg text-pink-300 mb-2 flex items-center justify-between">
+                    <span>🔄 중간 점검 등급 재조정 (클릭 시 등급 변경)</span>
+                    <span class="text-xs font-sans-kr text-gray-400">상향 시 보너스 점수!</span>
+                </h3>
+                <div id="regrade-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
+                    <!-- JS 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 오른쪽: A등급(또는 최상위) 센터 후보 3인 중 센터 픽 -->
+            <div class="lg:col-span-5 bg-gradient-to-b from-amber-950/60 to-gray-900 border border-amber-400/60 rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg text-amber-300 mb-2">🌟 타이틀곡 센터 후보 선발</h3>
+                    <p class="text-xs font-sans-kr text-gray-300 mb-3">
+                        시그널 송 무대의 가장 높은 피라미드 꼭대기에 설 <strong>초대 센터(베네핏 +120,000표)</strong>를 선택하세요!
+                    </p>
+                    <div id="center-candidates" class="space-y-2.5">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+                <div class="mt-4 text-center text-xs font-sans-kr text-amber-200/80">
+                    ※ 센터를 선택하면 다음 라운드(1:1 그룹 배틀)로 넘어갑니다.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         화면 3: 3라운드 - 1:1 라이벌 포지션 배틀 심사
+         ========================================== -->
+    <section id="round2-screen" class="hidden w-full max-w-4xl bg-gray-950/90 border-2 border-pink-500 rounded-3xl p-5 sm:p-8 pd-glow">
+        <div class="text-center mb-6">
+            <span class="bg-rose-600 text-white px-4 py-1 rounded-full text-sm">STAGE 3. 라이벌 포지션 평가</span>
+            <h2 class="text-3xl sm:text-4xl text-white mt-2 pd-text-glow">🔥 1:1 그룹 배틀 현장 투표 🔥</h2>
+            <p id="r2-match-info" class="text-pink-300 text-sm sm:text-base mt-1">매치 1 / 6 — 더 강렬한 임팩트를 보여준 연습생에게 베네핏 3,000점을 부여하세요!</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+            <!-- 왼쪽 도전자 (A팀) -->
+            <div id="battle-left-card" class="md:col-span-5 bg-gradient-to-b from-pink-950/80 to-gray-900 border-2 border-pink-400 rounded-3xl p-5 text-center">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-pink-600 text-white text-xs px-2.5 py-0.5 rounded-full">1조 화이트팀</span>
+                    <span id="b-left-grade" class="grade-A border px-2.5 py-0.5 rounded-full text-xs font-bold">A등급</span>
+                </div>
+                <div id="b-left-emoji" class="text-6xl sm:text-7xl my-3 animate-stage">🦊</div>
+                <h3 id="b-left-name" class="text-2xl sm:text-3xl text-white">지우</h3>
+                <p id="b-left-role" class="text-xs text-pink-300 mb-3">포지션: 메인댄서 & 센터</p>
+                <div class="bg-black/60 rounded-xl p-3 text-xs font-sans-kr text-gray-200 mb-4 text-left space-y-1">
+                    <div>⚡ 무대 포인트: <span id="b-left-point" class="text-pink-300 font-bold">고난도 댄스 브레이크 완벽 소화</span></div>
+                    <div>📈 현재 예상 순위: <span id="b-left-rank" class="text-yellow-300 font-bold">2위</span></div>
+                </div>
+                <button onclick="voteBattle(0)" class="w-full py-3 rounded-2xl bg-pink-600 hover:bg-pink-500 text-white text-lg border border-pink-200 btn-press cursor-pointer shadow-lg">
+                    이 연습생에게 투표 💖
+                </button>
+            </div>
+
+            <!-- 중앙 VS -->
+            <div class="md:col-span-1 text-center">
+                <span class="inline-block text-3xl sm:text-4xl font-black text-amber-400 pd-text-glow">VS</span>
+            </div>
+
+            <!-- 오른쪽 도전자 (B팀) -->
+            <div id="battle-right-card" class="md:col-span-5 bg-gradient-to-b from-indigo-950/80 to-gray-900 border-2 border-sky-400 rounded-3xl p-5 text-center">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-sky-600 text-white text-xs px-2.5 py-0.5 rounded-full">2조 블랙팀</span>
+                    <span id="b-right-grade" class="grade-B border px-2.5 py-0.5 rounded-full text-xs font-bold">B등급</span>
+                </div>
+                <div id="b-right-emoji" class="text-6xl sm:text-7xl my-3 animate-stage" style="animation-delay: -0.5s;">🐶</div>
+                <h3 id="b-right-name" class="text-2xl sm:text-3xl text-white">카르멘</h3>
+                <p id="b-right-role" class="text-xs text-sky-300 mb-3">포지션: 메인보컬</p>
+                <div class="bg-black/60 rounded-xl p-3 text-xs font-sans-kr text-gray-200 mb-4 text-left space-y-1">
+                    <div>⚡ 무대 포인트: <span id="b-right-point" class="text-sky-300 font-bold">전율 돋는 4단 고음 애드리브</span></div>
+                    <div>📈 현재 예상 순위: <span id="b-right-rank" class="text-yellow-300 font-bold">3위</span></div>
+                </div>
+                <button onclick="voteBattle(1)" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-lg border border-sky-200 btn-press cursor-pointer shadow-lg">
+                    이 연습생에게 투표 💙
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         화면 3-2: 4라운드 - 1차 순위 발표식 (방출) & 콘셉트 평가 매칭
+         ========================================== -->
+    <section id="concept-screen" class="hidden w-full max-w-4xl bg-gray-950/90 border-2 border-fuchsia-500 rounded-3xl p-5 sm:p-8 pd-glow">
+        <div class="text-center mb-5">
+            <span class="bg-fuchsia-600 text-white px-4 py-1 rounded-full text-sm">STAGE 4. 1차 순위 발표식 & 콘셉트 평가</span>
+            <h2 class="text-3xl sm:text-4xl text-white mt-2 pd-text-glow">🎭 TOP 10 생존자 & 콘셉트 무대 심사 🎭</h2>
+            <p class="text-fuchsia-200 font-sans-kr text-xs sm:text-sm mt-1">
+                누적 점수 하위 2명(<span id="cut-names" class="text-rose-400 font-bold"></span>)이 1차 방출되었습니다.<br>
+                생존한 <strong>TOP 10</strong>에게 어울리는 콘셉트 팀을 배정하고 <strong>우승 베네핏 팀</strong>을 선정하세요!
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+            <!-- 팀 A: 청순 하이틴 '첫사랑의 기억' -->
+            <div class="bg-gradient-to-b from-pink-950/70 to-gray-900 border-2 border-pink-400 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="bg-pink-500 text-white text-xs px-3 py-1 rounded-full font-bold">🌸 청순 하이틴 팀</span>
+                    <span class="text-xs text-pink-200 font-sans-kr">곡명: 〈꿈꾸는 소녀〉</span>
+                </div>
+                <div id="concept-team-a" class="flex flex-wrap gap-2 my-3 min-h-[76px] items-center">
+                    <!-- JS 렌더링 -->
+                </div>
+                <button onclick="selectWinningConcept('A')" class="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold border border-pink-200 btn-press cursor-pointer">
+                    🌸 청순 하이틴 팀에게 우승 베네핏(+10만표) 부여!
+                </button>
+            </div>
+
+            <!-- 팀 B: 걸크러시 카리스마 'Queen's Game' -->
+            <div class="bg-gradient-to-b from-purple-950/70 to-gray-900 border-2 border-purple-400 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="bg-purple-600 text-white text-xs px-3 py-1 rounded-full font-bold">⚡ 걸크러시 카리스마 팀</span>
+                    <span class="text-xs text-purple-200 font-sans-kr">곡명: 〈BLACK CROWN〉</span>
+                </div>
+                <div id="concept-team-b" class="flex flex-wrap gap-2 my-3 min-h-[76px] items-center">
+                    <!-- JS 렌더링 -->
+                </div>
+                <button onclick="selectWinningConcept('B')" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold border border-purple-200 btn-press cursor-pointer">
+                    ⚡ 걸크러시 팀에게 우승 베네핏(+10만표) 부여!
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center text-xs font-sans-kr text-gray-300 bg-black/50 rounded-xl p-2.5 border border-gray-800">
+            💡 각 연습생 칩을 클릭하면 <strong>청순 팀 ↔ 걸크러시 팀</strong>을 직접 맞바꿔 조합할 수 있습니다!
+        </div>
+    </section>
+
+    <!-- ==========================================
+         화면 4: 파이널 생방송 순위 발표식 (TOP 8 데뷔조 결정)
+         ========================================== -->
+    <section id="final-screen" class="hidden w-full max-w-4xl bg-gray-950/95 border-2 border-pink-400 rounded-3xl p-5 sm:p-8 pd-glow text-center">
+        <div class="inline-block bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 text-white px-4 py-1 rounded-full text-sm mb-2 shadow">
+            👑 FINAL LIVE : 데뷔조 TOP 8 순위 발표식 👑
+        </div>
+        <h2 class="text-3xl sm:text-5xl text-white pd-text-glow mb-2">하츠투하츠(Hearts2Hearts) 최종 멤버</h2>
+        <p class="text-gray-300 font-sans-kr text-xs sm:text-sm mb-6">
+            심사위원 등급 점수 + 라이벌 배틀 베네핏 + 국민 프로듀서 실시간 투표 합산 결과입니다!
+        </p>
+
+        <!-- 1위 센터 스페셜 스포트라이트 카드 -->
+        <div id="center-winner-box" class="max-w-md mx-auto mb-6 bg-gradient-to-b from-pink-600/40 via-purple-900/60 to-gray-900 border-2 border-amber-300 rounded-3xl p-5 shadow-2xl relative">
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-gray-950 font-black px-4 py-0.5 rounded-full text-xs sm:text-sm shadow">
+                👑 FINAL 1위 · 데뷔곡 센터 👑
+            </div>
+            <div id="final-1st-emoji" class="text-7xl mt-2 mb-1 animate-stage">🦊</div>
+            <h3 id="final-1st-name" class="text-3xl sm:text-4xl text-amber-300">지우</h3>
+            <p id="final-1st-score" class="text-sm text-pink-200 font-sans-kr mt-1">총 득표수: 1,250,000표 (최종 A등급)</p>
+        </div>
+
+        <!-- 2위 ~ 8위 데뷔 멤버 그리드 -->
+        <div class="mb-6">
+            <h4 class="text-lg text-pink-300 mb-3">✨ 최종 데뷔 확정 멤버 (2위 ~ 8위) ✨</h4>
+            <div id="debut-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <!-- JS로 2~8위 렌더링 -->
+            </div>
+        </div>
+
+        <!-- 아쉽게 탈락한 연습생 (9위 ~ 12위) -->
+        <div class="bg-black/60 border border-gray-800 rounded-2xl p-3 mb-6">
+            <div class="text-xs text-gray-400 mb-2">😢 아쉽게 데뷔 문턱에서 탈락한 연습생 (9위 ~ 12위)</div>
+            <div id="eliminated-list" class="flex flex-wrap justify-center gap-2 text-xs font-sans-kr">
+                <!-- JS 렌더링 -->
+            </div>
+        </div>
+
+        <button onclick="restartAudition()" class="px-8 py-3.5 rounded-full bg-gradient-to-r from-pink-500 to-indigo-600 text-white text-xl border-2 border-white shadow-lg btn-press cursor-pointer">
+            새로운 시즌 다시 심사하기 🔄
+        </button>
+    </section>
+
+    <script>
+        // ==========================================
+        // 1. 오디션 참가자 12명 데이터 (무대 이벤트: 매력 / 실수 / 관객반응 포함)
+        // ==========================================
+        const BASE_TRAINEES = [
+            {
+                id: 'jiwoo', name: '지우', emoji: '🦊', agency: 'SM 엔터테인먼트',
+                hairColor: '#1f1618', hairStyle: 'long', outfitColor: '#ec4899', accentColor: '#fbcfe8',
+                idealGrade: 'A', role: '올라운더 리더',
+                vocalText: '흔들림 없는 라이브', charmText: '카리스마 눈빛 킬링파트', mistakeText: '무결점 퍼포먼스!',
+                hint: '리더십과 춤선이 완벽해요! S급 에이스 느낌인데요?',
+                battlePoint: '칼각 댄스 브레이크 & 카리스마 엔딩',
+                baseSkill: 94, initialHype: 82,
+                stageEvents: [
+                    { time: 18, type: 'charm', fx: '🔥', title: '💘 [매력 폭발] 절도 있는 턴 & 카리스마 아이컨택!', crowd: '관객석: "헐 지우 춤선 미쳤다!! 소름 돋아!!"', hypeDelta: 8, sound: [523, 659] },
+                    { time: 52, type: 'charm', fx: '🎤', title: '✨ [라이브 장악] 격한 안무 중에도 흔들림 없는 보컬!', crowd: '관객석: "라이브 맞아?! CD 삼켰다 진짜!!"', hypeDelta: 7, sound: [659, 784] },
+                    { time: 82, type: 'charm', fx: '👑', title: '💖 [엔딩 요정] 카메라를 꿰뚫는 치명적 윙크 엔딩!', crowd: '관객석: "엔딩 요정 찢었다!! 1위 확정!!"', hypeDelta: 3, sound: [784, 1046] }
+                ]
+            },
+            {
+                id: 'carmen', name: '카르멘', emoji: '🐶', agency: 'SM 글로벌',
+                hairColor: '#3b2318', hairStyle: 'wave', outfitColor: '#f43f5e', accentColor: '#ffe4e6',
+                idealGrade: 'A', role: '메인보컬',
+                vocalText: '소름 돋는 4단 고음!', charmText: '햇살 같은 반달 눈웃음', mistakeText: '실수 0% 완벽 무대',
+                hint: '고음 파트에서 심사위원 전원이 기립박수를 쳤습니다!',
+                battlePoint: '전율 돋는 클라이맥스 초고음 라이브',
+                baseSkill: 95, initialHype: 80,
+                stageEvents: [
+                    { time: 20, type: 'charm', fx: '🎶', title: '🎵 [음색 천재] 첫 소절부터 공연장을 울리는 맑은 보이스!', crowd: '관객석: "와 목소리 보석 같다... 귀 호강 제대로!"', hypeDelta: 7, sound: [587, 740] },
+                    { time: 55, type: 'charm', fx: '⚡', title: '🔥 [클라이맥스] 전율 돋는 4단 초고음 애드리브 성공!', crowd: '관객석: "기립박수!! 메인보컬은 무조건 카르멘!!"', hypeDelta: 10, sound: [784, 987, 1174] },
+                    { time: 85, type: 'charm', fx: '🥰', title: '💖 [반전 매력] 무대 끝나자마자 수줍은 강아지 미소!', crowd: '관객석: "고음 찢어놓고 웃는 거 너무 귀여워 ㅠㅠ"', hypeDelta: 3, sound: [659, 880] }
+                ]
+            },
+            {
+                id: 'yuha', name: '유하', emoji: '🐰', agency: 'SM 엔터테인먼트',
+                hairColor: '#18181b', hairStyle: 'long', outfitColor: '#38bdf8', accentColor: '#e0f2fe',
+                idealGrade: 'A', role: '리드보컬 & 비주얼',
+                vocalText: '청량하고 맑은 음색', charmText: '첫사랑 청순 비주얼', mistakeText: '실수 없음!',
+                hint: '음색과 비주얼 조화가 완벽한 데뷔조 확실시 멤버예요!',
+                battlePoint: '도입부 킬링파트 맑은 음색 장악',
+                baseSkill: 92, initialHype: 84,
+                stageEvents: [
+                    { time: 16, type: 'charm', fx: '🌸', title: '💘 [비주얼 쇼크] 전광판에 얼굴 잡히자마자 객석 술렁!', crowd: '관객석: "와... 진짜 만화 찢고 나온 비주얼이다!"', hypeDelta: 8, sound: [523, 659] },
+                    { time: 50, type: 'charm', fx: '🐇', title: '✨ [우아한 춤선] 선이 고운 웨이브 & 안정적인 보컬!', crowd: '관객석: "유하 음색 너무 청량해! 떼창 나온다!!"', hypeDelta: 6, sound: [659, 784] },
+                    { time: 80, type: 'charm', fx: '💕', title: '💖 [엔딩 심쿵] 꽃받침 포즈로 카메라 원샷 장악!', crowd: '관객석: "심장 멎을 뻔... 오늘부터 내 원픽!"', hypeDelta: 2, sound: [784, 1046] }
+                ]
+            },
+            {
+                id: 'stella', name: '스텔라', emoji: '🐱', agency: 'SM 캐나다',
+                hairColor: '#4c1d95', hairStyle: 'bob', outfitColor: '#a855f7', accentColor: '#f3e8ff',
+                idealGrade: 'B', role: '보컬 & 표현력',
+                vocalText: '매력적인 허스키 보이스', charmText: '시크한 고양이상 아우라', mistakeText: '후반부 동선 살짝 삐끗',
+                hint: '보컬 톤과 분위기가 독보적이지만 안무 디테일을 조금 더 다듬으면 A등급!',
+                battlePoint: '몽환적인 음색과 카메라 아이컨택',
+                baseSkill: 85, initialHype: 74,
+                stageEvents: [
+                    { time: 20, type: 'charm', fx: '😼', title: '💘 [독보적 아우라] 몽환적이고 시크한 고양이 눈빛!', crowd: '관객석: "분위기 대박... 해외 팝스타 느낌 난다!"', hypeDelta: 9, sound: [493, 622] },
+                    { time: 54, type: 'mistake', fx: '💦', title: '⚠️ [돌발 실수] 스텝이 꼬이며 동선이 반 박자 늦어짐!', crowd: '관객석: "어! 방금 스텝 살짝 삐끗했다... 괜찮아!"', hypeDelta: -10, sound: [330, 293] },
+                    { time: 82, type: 'charm', fx: '✨', title: '🔥 [프로 정신] 당황하지 않고 여유로운 표정으로 마무리!', crowd: '관객석: "실수했는데도 표정 연기로 살렸어!! 멋져!"', hypeDelta: 7, sound: [523, 659] }
+                ]
+            },
+            {
+                id: 'juun', name: '주은', emoji: '🐕', agency: 'SM 엔터테인먼트',
+                hairColor: '#27272a', hairStyle: 'ponytail', outfitColor: '#6366f1', accentColor: '#e0e7ff',
+                idealGrade: 'A', role: '메인댄서 & 래퍼',
+                vocalText: '타이트한 딕션 랩', charmText: '무대를 부수는 파워 에너지', mistakeText: '실수 없음!',
+                hint: '댄스 실력이 압도적입니다! 이견 없는 A등급 퍼포머!',
+                battlePoint: '폭발적인 댄스 브레이크 독무',
+                baseSkill: 93, initialHype: 79,
+                stageEvents: [
+                    { time: 18, type: 'charm', fx: '💥', title: '🔥 [댄스 브레이크] 공중 턴 착지까지 완벽한 칼군무!', crowd: '관객석: "우와아아!! 댄스 브레이크 미쳤다!!"', hypeDelta: 10, sound: [523, 784] },
+                    { time: 52, type: 'charm', fx: '🎤', title: '⚡ [폭풍 랩핑] 숨도 안 차고 꽂아 넣는 시원한 랩!', crowd: '관객석: "딕션 봐!! 귀에 다 때려 박힌다!!"', hypeDelta: 7, sound: [659, 880] },
+                    { time: 84, type: 'charm', fx: '😎', title: '💘 [무대 체질] 관객 호응 유도하는 제스처 폭발!', crowd: '관객석: "공연장 분위기 완전 콘서트장 됐어!!"', hypeDelta: 4, sound: [784, 1046] }
+                ]
+            },
+            {
+                id: 'ana', name: '에이나', emoji: '🦢', agency: 'SM 엔터테인먼트',
+                hairColor: '#facc15', hairStyle: 'wave', outfitColor: '#f472b6', accentColor: '#fdf2f8',
+                idealGrade: 'B', role: '비주얼 & 서브보컬',
+                vocalText: '긴장해서 호흡이 살짝 떨림', charmText: '우아한 백조 같은 피지컬', mistakeText: '고음 파트 호흡 흔들림',
+                hint: '비주얼과 끼가 엄청나지만 라이브 호흡 안정감이 조금 아쉽네요.',
+                battlePoint: '압도적인 피지컬과 표정 연기',
+                baseSkill: 84, initialHype: 78,
+                stageEvents: [
+                    { time: 18, type: 'charm', fx: '🦢', title: '💘 [황금 비율] 긴 팔다리로 시원시원하게 뻗는 춤선!', crowd: '관객석: "기럭지 대박... 춤선이 너무 우아해!"', hypeDelta: 9, sound: [523, 659] },
+                    { time: 55, type: 'mistake', fx: '😥', title: '⚠️ [호흡 불안] 격한 안무 뒤 보컬 호흡이 가쁘게 떨림!', crowd: '관객석: "숨이 좀 차나 봐... 조금만 더 힘내!!"', hypeDelta: -9, sound: [349, 311] },
+                    { time: 83, type: 'charm', fx: '🌟', title: '✨ [화보 엔딩] 마지막 3초 클로즈업에서 완벽한 미모 발산!', crowd: '관객석: "엔딩 컷 화보 그 자체... 발전 가능성 100%!"', hypeDelta: 6, sound: [587, 740] }
+                ]
+            },
+            {
+                id: 'ian', name: '이안', emoji: '🦋', agency: 'SM 엔터테인먼트',
+                hairColor: '#1e1b4b', hairStyle: 'twintails', outfitColor: '#d946ef', accentColor: '#fae8ff',
+                idealGrade: 'A', role: '센터 & 올라운더',
+                vocalText: '통통 튀는 안정적 라이브', charmText: '상큼 과즙미 센터 아우라', mistakeText: '실수 없음!',
+                hint: '시선을 확 사로잡는 타고난 센터 재질입니다!',
+                battlePoint: '엔딩 요정 3초 컷으로 실시간 검색어 장악',
+                baseSkill: 93, initialHype: 83,
+                stageEvents: [
+                    { time: 16, type: 'charm', fx: '🦋', title: '💘 [타고난 센터] 등장과 동시에 무대 전체를 밝히는 미소!', crowd: '관객석: "이안이 센터다!! 눈을 못 떼겠어!!"', hypeDelta: 8, sound: [587, 784] },
+                    { time: 50, type: 'charm', fx: '💫', title: '✨ [완급 조절] 상큼함과 파워풀함을 오가는 천재적 강약 조절!', crowd: '관객석: "표정 천재야 진짜... 아이돌 그 자체!"', hypeDelta: 7, sound: [659, 880] },
+                    { time: 82, type: 'charm', fx: '💖', title: '🔥 [레전드 엔딩] 하트 윙크로 관객석 함성 최고조!', crowd: '관객석: "꺄아아악!! 오늘 레전드 직캠 탄생!!"', hypeDelta: 2, sound: [784, 1046] }
+                ]
+            },
+            {
+                id: 'yeon', name: '예온', emoji: '🐹', agency: 'SM 엔터테인먼트',
+                hairColor: '#78350f', hairStyle: 'twintails', outfitColor: '#fbbf24', accentColor: '#fef3c7',
+                idealGrade: 'B', role: '막내 보컬',
+                vocalText: '꾀꼬리 같은 깨끗한 고음', charmText: '사랑스러운 막내 햄찌 매력', mistakeText: '긴장해서 박자가 반 박자 빠름',
+                hint: '음색이 정말 예쁘지만 긴장해서 안무 템포가 조금 빨랐어요.',
+                battlePoint: '순수하고 맑은 하이라이트 보컬',
+                baseSkill: 83, initialHype: 72,
+                stageEvents: [
+                    { time: 20, type: 'charm', fx: '🐹', title: '💘 [사랑스러움] 보는 사람 미소 짓게 만드는 상큼한 표정!', crowd: '관객석: "막내 너무 귀여워 ㅠㅠ 응원봉 흔들어!!"', hypeDelta: 8, sound: [523, 659] },
+                    { time: 50, type: 'mistake', fx: '⏱️', title: '⚠️ [템포 실수] 너무 긴장한 나머지 안무 박자가 반 박자 빨라짐!', crowd: '관객석: "어어 박자 조금 빨랐다! 천천히 해도 돼 예온아!"', hypeDelta: -8, sound: [392, 349] },
+                    { time: 80, type: 'charm', fx: '🎵', title: '✨ [고음 만회] 클라이맥스 맑은 고음 파트는 깔끔하게 성공!', crowd: '관객석: "고음은 진짜 꾀꼬리네!! 잘했어!!"', hypeDelta: 8, sound: [659, 880] }
+                ]
+            },
+            {
+                id: 'minji', name: '서연', emoji: '🐻', agency: '스타라이트 연습생',
+                hairColor: '#292524', hairStyle: 'bob', outfitColor: '#10b981', accentColor: '#d1fae5',
+                idealGrade: 'C', role: '서브보컬',
+                vocalText: '무난하지만 성량이 부족함', charmText: '성실하고 단정한 모범생 매력', mistakeText: '임팩트 부족으로 밋밋한 무대',
+                hint: '기본기는 있지만 무대에서 본인만의 색깔을 더 보여줘야 해요.',
+                battlePoint: '실수 없는 안정적인 팀워크 무대',
+                baseSkill: 74, initialHype: 58,
+                stageEvents: [
+                    { time: 22, type: 'charm', fx: '🐻', title: '🌿 [안정적 출발] 실수 없이 차분하게 도입부를 이어감', crowd: '관객석: "기본기는 깔끔한데 조금 더 자신감 있게 하면 좋겠다!"', hypeDelta: 4, sound: [440, 523] },
+                    { time: 56, type: 'mistake', fx: '😶', title: '⚠️ [성량 부족] 반주 소리에 목소리가 묻히며 임팩트가 약함', crowd: '관객석: "음... 무난한데 킬링파트가 조금 아쉽네..."', hypeDelta: -6, sound: [330, 293] },
+                    { time: 84, type: 'charm', fx: '👏', title: '✨ [성실한 마무리] 끝까지 최선을 다해 인사하는 모습', crowd: '관객석: "노력한 티가 난다! 짝짝짝!"', hypeDelta: 4, sound: [440, 554] }
+                ]
+            },
+            {
+                id: 'haru', name: '하루카', emoji: '🐧', agency: '도쿄 아카데미',
+                hairColor: '#171717', hairStyle: 'ponytail', outfitColor: '#fb7185', accentColor: '#ffe4e6',
+                idealGrade: 'C', role: '댄스',
+                vocalText: '한국어 발음과 음정이 불안정', charmText: '해피 바이러스 밝은 에너지', mistakeText: '후렴구 음정 이탈 발생',
+                hint: '춤 에너지는 좋지만 라이브 음정 보완이 시급합니다.',
+                battlePoint: '지치지 않는 에너자이저 댄스',
+                baseSkill: 72, initialHype: 62,
+                stageEvents: [
+                    { time: 20, type: 'charm', fx: '🐧', title: '⚡ [에너지 폭발] 통통 튀는 점프 안무와 밝은 미소!', crowd: '관객석: "오 춤 에너지 엄청 밝다!! 기분 좋아지네!"', hypeDelta: 9, sound: [523, 659] },
+                    { time: 55, type: 'mistake', fx: '📢', title: '⚠️ [음정 이탈] 점프 직후 후렴구 고음에서 음정이 크게 흔들림!', crowd: '관객석: "헉 삑사리 났다... 춤추면서 노래하기 힘들지 ㅠㅠ"', hypeDelta: -14, sound: [311, 246] },
+                    { time: 84, type: 'charm', fx: '💪', title: '✨ [긍정 마인드] 실수에도 미소를 잃지 않고 씩씩하게 마무리!', crowd: '관객석: "멘탈 좋다! 보컬 연습만 더 하면 대박날 듯!"', hypeDelta: 5, sound: [440, 523] }
+                ]
+            },
+            {
+                id: 'yuna', name: '채원', emoji: '🐥', agency: '개인 연습생',
+                hairColor: '#92400e', hairStyle: 'long', outfitColor: '#818cf8', accentColor: '#e0e7ff',
+                idealGrade: 'D', role: '보컬 지망',
+                vocalText: '고음에서 심한 음이탈 발생', charmText: '간절함이 느껴지는 순수함', mistakeText: '안무 순서를 까먹어 2초간 멈춤',
+                hint: '긴장을 너무 많이 해서 준비한 실력을 반도 못 보여줬어요.',
+                battlePoint: '끝까지 포기하지 않는 간절한 무대',
+                baseSkill: 63, initialHype: 48,
+                stageEvents: [
+                    { time: 22, type: 'mistake', fx: '😰', title: '⚠️ [극심한 긴장] 마이크 잡은 손이 떨리며 목소리가 작아짐', crowd: '관객석: "너무 긴장했나 봐... 심호흡 한번 하자!!"', hypeDelta: -8, sound: [330, 293] },
+                    { time: 55, type: 'mistake', fx: '🧊', title: '⚠️ [안무 백지화] 머릿속이 하얘지며 2초간 동작을 잊어버림!', crowd: '관객석: "어떡해 안무 까먹었어 ㅠㅠ 끝까지 해내야 해!"', hypeDelta: -14, sound: [277, 220] },
+                    { time: 84, type: 'charm', fx: '🥺', title: '💧 [간절한 눈빛] 울컥함을 참고 마지막 소절을 끝까지 불러냄', crowd: '관객석: "포기 안 하고 끝까지 부르는 모습 뭉클하다..."', hypeDelta: 6, sound: [392, 440] }
+                ]
+            },
+            {
+                id: 'sora', name: '소라', emoji: '🐨', agency: '루키즈 연습생',
+                hairColor: '#44403c', hairStyle: 'bob', outfitColor: '#64748b', accentColor: '#e2e8f0',
+                idealGrade: 'F', role: '입문 연습생',
+                vocalText: '박자와 음정이 크게 벗어남', charmText: '풋풋한 병아리 연습생 패기', mistakeText: '박자 놓침 + 안무 동작 엇갈림',
+                hint: '아직 무대에 서기엔 기본기 연습이 훨씬 더 필요해 보입니다.',
+                battlePoint: '트레이닝 후 반전 성장을 노리는 무대',
+                baseSkill: 52, initialHype: 42,
+                stageEvents: [
+                    { time: 20, type: 'mistake', fx: '🌀', title: '⚠️ [박자 실종] 반주보다 두 박자 늦게 노래를 시작함!', crowd: '관객석: "어... 박자를 완전히 놓쳤는데?! 힘내라!!"', hypeDelta: -10, sound: [293, 246] },
+                    { time: 54, type: 'mistake', fx: '💥', title: '⚠️ [동작 실수] 팔과 다리 방향이 엇갈리며 중심을 잃고 휘청!', crowd: '관객석: "아이쿠 넘어질 뻔했어! 아직 연습이 많이 필요해 보인다..."', hypeDelta: -12, sound: [261, 207] },
+                    { time: 85, type: 'charm', fx: '🌱', title: '🙇‍♀️ [90도 폴더인사] 부족하지만 씩씩하게 90도 인사 마무리', crowd: '관객석: "F등급부터 시작해서 성장 드라마 써보자 화이팅!"', hypeDelta: 4, sound: [349, 392] }
+                ]
+            }
+        ];
+
+        const GRADE_BONUS = { A: 22, B: 15, C: 9, D: 4, F: 0 };
+
+        let trainees = [];
+        let r1Index = 0;
+        let accurateJudgements = 0;
+        let battlePairs = [];
+        let battleIndex = 0;
+        let stageInterval = null;
+        let stageAnimFrame = null;
+        let stageProgress = 0;
+        let triggeredEvents = new Set();
+        let currentHype = 70;
+        let currentMood = 'dance'; // 'dance' | 'charm' | 'mistake' | 'ending'
+        let moodResetTimer = null;
+
+        // 웹 오디오 효과음 생성기
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freqs, duration = 0.15) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                freqs.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, audioCtx.currentTime + i * 0.06);
+                    gain.gain.setValueAtTime(0.14, audioCtx.currentTime + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.06 + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + i * 0.06);
+                    osc.stop(audioCtx.currentTime + i * 0.06 + duration);
+                });
+            } catch (e) {}
+        }
+
+        // 오디션 초기화 및 시작
+        function startAudition() {
+            // 연습생 데이터 복사 및 순서 셔플
+            trainees = BASE_TRAINEES.map(t => ({
+                ...t,
+                assignedGrade: null,
+                totalPoints: t.baseSkill * 10000 + Math.floor(Math.random() * 40000)
+            })).sort(() => Math.random() - 0.5);
+
+            r1Index = 0;
+            accurateJudgements = 0;
+
+            playSound([523.25, 659.25, 783.99, 1046.5], 0.2);
+
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('final-screen').classList.add('hidden');
+            document.getElementById('center-screen').classList.add('hidden');
+            document.getElementById('concept-screen').classList.add('hidden');
+            document.getElementById('round2-screen').classList.add('hidden');
+            document.getElementById('round1-screen').classList.remove('hidden');
+
+            document.getElementById('phase-badge').textContent = 'STAGE 1. 소속사 등급 평가';
+            renderGradeBoard();
+            loadRound1Trainee();
+        }
+
+        // 1라운드: 현재 연습생 무대 라이브 연출 시작
+        function loadRound1Trainee() {
+            if (stageInterval) clearInterval(stageInterval);
+            if (moodResetTimer) clearTimeout(moodResetTimer);
+
+            const t = trainees[r1Index];
+            stageProgress = 0;
+            triggeredEvents = new Set();
+            currentHype = t.initialHype;
+            currentMood = 'dance';
+
+            document.getElementById('r1-progress').textContent = `참가자 ${r1Index + 1} / ${trainees.length}`;
+            document.getElementById('r1-agency').textContent = `소속: ${t.agency}`;
+            document.getElementById('r1-stage-fx').textContent = '✨';
+            document.getElementById('r1-name').textContent = t.name;
+            document.getElementById('r1-role-tag').textContent = t.role;
+            document.getElementById('r1-live-badge').textContent = '● ON AIR 무대 진행중';
+            document.getElementById('r1-live-badge').className = 'bg-red-600 text-white text-xs px-2.5 py-1 rounded-full font-bold animate-pulse';
+            document.getElementById('stage-timer-text').textContent = '하이라이트 무대 중...';
+
+            document.getElementById('stage-event-banner').innerHTML = `
+                <span class="bg-white/10 text-pink-200 text-xs sm:text-sm px-3 py-1 rounded-full font-sans-kr">
+                    🎵 전주가 시작되며 무대 조명이 켜집니다!
+                </span>
+            `;
+            document.getElementById('crowd-reaction-text').textContent = `관객석: "와아아!! ${t.name} 나온다!!"`;
+            document.getElementById('crowd-hype-score').textContent = `${currentHype}%`;
+
+            // 무대 진행 중에는 하단 세부 리포트를 실시간으로 채워나감
+            document.getElementById('r1-vocal-eval').textContent = '라이브 체크 중...';
+            document.getElementById('r1-charm-eval').textContent = '매력 관찰 중...';
+            document.getElementById('r1-mistake-eval').textContent = '실수 여부 확인 중...';
+            document.getElementById('r1-hint').textContent = '"무대 퍼포먼스를 유심히 지켜보고 있습니다..."';
+
+            startStageCanvasLoop();
+
+            // 0.06초마다 빠르게 무대 진행 (약 2.4초 만에 핵심 매력/실수/관객반응 초고속 전개)
+            stageInterval = setInterval(() => {
+                stageProgress += 2.5;
+                document.getElementById('stage-progress-bar').style.width = `${Math.min(100, stageProgress)}%`;
+
+                t.stageEvents.forEach((ev, idx) => {
+                    if (stageProgress >= ev.time && !triggeredEvents.has(idx)) {
+                        triggeredEvents.add(idx);
+                        triggerStageEvent(t, ev);
+                    }
+                });
+
+                if (stageProgress >= 100) {
+                    clearInterval(stageInterval);
+                    finishStagePerformance(t);
+                }
+            }, 60);
+        }
+
+        // ==========================================
+        // 전신 아이돌 댄스 무대 캔버스 렌더러
+        // ==========================================
+        function startStageCanvasLoop() {
+            if (stageAnimFrame) cancelAnimationFrame(stageAnimFrame);
+            const canvas = document.getElementById('stage-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function renderFrame(now) {
+                if (document.getElementById('round1-screen').classList.contains('hidden')) return;
+
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+                    canvas.width = Math.floor(rect.width * dpr);
+                    canvas.height = Math.floor(rect.height * dpr);
+                }
+                ctx.save();
+                ctx.scale(dpr, dpr);
+
+                const w = rect.width;
+                const h = rect.height;
+                const tSec = now * 0.001;
+                const trainee = trainees[r1Index] || BASE_TRAINEES[0];
+
+                drawLiveConcertStage(ctx, w, h, tSec, trainee);
+
+                ctx.restore();
+                stageAnimFrame = requestAnimationFrame(renderFrame);
+            }
+            stageAnimFrame = requestAnimationFrame(renderFrame);
+        }
+
+        function drawLiveConcertStage(ctx, w, h, tSec, trainee) {
+            // 1. 무대 어두운 배경 그라데이션
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+            bgGrad.addColorStop(0, '#13072e');
+            bgGrad.addColorStop(0.65, '#271052');
+            bgGrad.addColorStop(1, '#090d16');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. 무대 뒤 LED 스크린 이퀄라이저 바
+            const barCount = 16;
+            const barAreaW = w * 0.62;
+            const startX = (w - barAreaW) / 2;
+            for (let i = 0; i < barCount; i++) {
+                const wave = Math.abs(Math.sin(tSec * 6 + i * 0.55));
+                const barH = 12 + wave * 34;
+                ctx.fillStyle = currentMood === 'mistake'
+                    ? 'rgba(245, 158, 11, 0.25)'
+                    : 'rgba(236, 72, 153, 0.28)';
+                ctx.fillRect(startX + i * (barAreaW / barCount) + 2, h * 0.56 - barH, (barAreaW / barCount) - 4, barH);
+            }
+
+            // 3. 상단 스포트라이트 빔 2개
+            const sweep1 = Math.sin(tSec * 2.5) * 35;
+            const sweep2 = Math.cos(tSec * 2.1) * 35;
+            drawSpotlightBeam(ctx, w * 0.28, 0, w * 0.5 + sweep1, h * 0.85, 'rgba(244, 114, 182, 0.22)');
+            drawSpotlightBeam(ctx, w * 0.72, 0, w * 0.5 + sweep2, h * 0.85, 'rgba(56, 189, 248, 0.20)');
+
+            // 4. 무대 바닥 (핑크-퍼플 광택 스테이지)
+            const floorY = h * 0.76;
+            const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+            floorGrad.addColorStop(0, '#4c1d95');
+            floorGrad.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = floorGrad;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.12, floorY);
+            ctx.lineTo(w * 0.88, floorY);
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fill();
+
+            // 무대 바닥 네온 테두리
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.12, floorY);
+            ctx.lineTo(w * 0.88, floorY);
+            ctx.stroke();
+
+            // 5. 전신 댄싱 아이돌 캐릭터 그리기
+            drawDancingIdol(ctx, w * 0.5, floorY + 8, tSec, trainee);
+
+            // 6. 앞쪽 관객석 실루엣 & 흔들리는 응원봉 물결
+            const stickColors = ['#ff69b4', '#38bdf8', '#fde047', '#c084fc'];
+            for (let i = 0; i < 14; i++) {
+                const cx = (w / 13) * i;
+                const waveAngle = Math.sin(tSec * 8 + i) * 0.45;
+                const stickX = cx + Math.sin(waveAngle) * 7;
+                const stickY = h - 14 - Math.abs(Math.cos(tSec * 8 + i)) * 5;
+
+                // 응원봉 손잡이
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, h);
+                ctx.lineTo(stickX, stickY);
+                ctx.stroke();
+
+                // 빛나는 응원봉 헤드
+                ctx.fillStyle = stickColors[i % stickColors.length];
+                ctx.beginPath();
+                ctx.arc(stickX, stickY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawSpotlightBeam(ctx, topX, topY, botX, botY, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(topX - 10, topY);
+            ctx.lineTo(topX + 10, topY);
+            ctx.lineTo(botX + 55, botY);
+            ctx.lineTo(botX - 55, botY);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 팔, 다리, 몸통, 머리, 헤어, 표정이 살아 움직이는 전신 아이돌 렌더러
+        function drawDancingIdol(ctx, baseX, baseY, tSec, trainee) {
+            const beat = tSec * 7.5;
+            let stepX = Math.sin(beat) * 14;
+            let bounceY = Math.abs(Math.sin(beat)) * 9;
+            let bodyTilt = Math.sin(beat) * 0.1;
+
+            // 팔 각도 (라디안)
+            let leftShoulderAngle = -0.5 + Math.sin(beat) * 0.65;
+            let leftElbowAngle = -0.6 + Math.cos(beat) * 0.4;
+            let rightShoulderAngle = 0.5 - Math.cos(beat) * 0.65;
+            let rightElbowAngle = 0.6 - Math.sin(beat) * 0.4;
+
+            // 다리 스텝 각도
+            let leftHipAngle = Math.sin(beat) * 0.35;
+            let leftKneeAngle = Math.max(0, -Math.sin(beat) * 0.45);
+            let rightHipAngle = -Math.sin(beat) * 0.35;
+            let rightKneeAngle = Math.max(0, Math.cos(beat) * 0.45);
+
+            // 상태별(매력 폭발 / 실수 휘청 / 엔딩 포즈) 관절 모션 오버라이드
+            if (currentMood === 'mistake') {
+                stepX = Math.sin(tSec * 28) * 10;
+                bounceY = 2;
+                bodyTilt = Math.sin(tSec * 24) * 0.28; // 균형 잃고 휘청거림
+                leftShoulderAngle = -1.2;
+                rightShoulderAngle = 1.2;
+                leftHipAngle = -0.25;
+                rightHipAngle = 0.35;
+            } else if (currentMood === 'charm') {
+                // 매력 포인트: 한 손은 높이 들고 다른 손은 하트/허리 포즈 + 점프
+                bounceY = 12 + Math.abs(Math.sin(tSec * 10)) * 6;
+                leftShoulderAngle = -2.3 + Math.sin(tSec * 10) * 0.2;
+                leftElbowAngle = -0.3;
+                rightShoulderAngle = 0.75;
+                rightElbowAngle = 1.2;
+            } else if (currentMood === 'ending') {
+                // 엔딩 요정 포즈: 꽃받침 포즈
+                stepX = 0;
+                bounceY = Math.sin(tSec * 4) * 2;
+                bodyTilt = 0.06;
+                leftShoulderAngle = -0.95;
+                leftElbowAngle = -1.65;
+                rightShoulderAngle = 0.95;
+                rightElbowAngle = 1.65;
+                leftHipAngle = -0.08;
+                rightHipAngle = 0.12;
+            }
+
+            const cx = baseX + stepX;
+            const cy = baseY - bounceY;
+
+            // 바닥 그림자
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(cx, baseY + 2, 22, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy - 58); // 골반 중심 기준점
+            ctx.rotate(bodyTilt);
+
+            const skinColor = '#ffe4d6';
+            const hairColor = trainee.hairColor || '#1f1618';
+            const outfitColor = trainee.outfitColor || '#ec4899';
+            const accentColor = trainee.accentColor || '#fbcfe8';
+
+            // 1. 뒷머리카락 (움직임에 따라 찰랑거림)
+            const hairSway = Math.sin(beat - 0.5) * 6;
+            ctx.fillStyle = hairColor;
+            if (trainee.hairStyle === 'twintails') {
+                // 양갈래 트윈테일
+                ctx.beginPath();
+                ctx.ellipse(-18 + hairSway * 0.6, -24, 6, 22, 0.25, 0, Math.PI * 2);
+                ctx.ellipse(18 + hairSway * 0.6, -24, 6, 22, -0.25, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (trainee.hairStyle === 'ponytail') {
+                // 하이 포니테일
+                ctx.beginPath();
+                ctx.ellipse(8 + hairSway, -32, 7, 24, -0.4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (trainee.hairStyle === 'bob') {
+                // 단발머리
+                ctx.beginPath();
+                ctx.roundRect(-17, -46, 34, 24, 10);
+                ctx.fill();
+            } else {
+                // 긴 생머리 / 웨이브
+                ctx.beginPath();
+                ctx.roundRect(-18 + hairSway * 0.4, -46, 36, 44, 12);
+                ctx.fill();
+            }
+
+            // 2. 양다리 (허벅지 -> 종아리 -> 롱부츠)
+            drawLimb(ctx, -7, 4, leftHipAngle, 22, leftKneeAngle, 22, skinColor, accentColor);
+            drawLimb(ctx, 7, 4, rightHipAngle, 22, rightKneeAngle, 22, skinColor, accentColor);
+
+            // 3. 상체 의상 & 플레어 스커트
+            ctx.fillStyle = outfitColor;
+            ctx.beginPath();
+            ctx.moveTo(-10, -24);
+            ctx.lineTo(10, -24);
+            ctx.lineTo(8, 0);
+            ctx.lineTo(-8, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // 치마
+            ctx.fillStyle = outfitColor;
+            ctx.beginPath();
+            ctx.moveTo(-9, -1);
+            ctx.lineTo(9, -1);
+            ctx.lineTo(18, 13);
+            ctx.lineTo(-18, 13);
+            ctx.closePath();
+            ctx.fill();
+
+            // 치마 프릴 포인트
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-18, 13);
+            ctx.lineTo(18, 13);
+            ctx.stroke();
+
+            // 4. 양팔 (어깨 -> 팔꿈치 -> 손)
+            drawArm(ctx, -11, -21, leftShoulderAngle, 17, leftElbowAngle, 16, skinColor);
+            drawArm(ctx, 11, -21, rightShoulderAngle, 17, rightElbowAngle, 16, skinColor);
+
+            // 5. 얼굴 & 앞머리 & 표정
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.arc(0, -37, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 앞머리
+            ctx.fillStyle = hairColor;
+            ctx.beginPath();
+            ctx.arc(0, -39, 14.5, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // 볼터치
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+            ctx.beginPath();
+            ctx.arc(-7, -34, 2.6, 0, Math.PI * 2);
+            ctx.arc(7, -34, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 눈 & 입 표정 (실수 시 당황 표정, 매력/엔딩 시 윙크 & 하트 미소)
+            ctx.strokeStyle = '#1f2937';
+            ctx.fillStyle = '#1f2937';
+            ctx.lineWidth = 1.6;
+            if (currentMood === 'mistake') {
+                // 당황한 > < 눈과 물결 입
+                ctx.beginPath();
+                ctx.moveTo(-7, -39); ctx.lineTo(-4, -37); ctx.lineTo(-7, -35);
+                ctx.moveTo(7, -39); ctx.lineTo(4, -37); ctx.lineTo(7, -35);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, -31, 2.5, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (currentMood === 'charm' || currentMood === 'ending') {
+                // 한쪽 눈 윙크 + 환한 미소
+                ctx.beginPath();
+                ctx.arc(-5, -37, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(3, -37); ctx.lineTo(7, -37);
+                ctx.stroke();
+                ctx.fillStyle = '#e11d48';
+                ctx.beginPath();
+                ctx.arc(0, -32, 3, 0, Math.PI);
+                ctx.fill();
+            } else {
+                // 기본 아이돌 미소
+                ctx.beginPath();
+                ctx.arc(-5, -37, 1.7, 0, Math.PI * 2);
+                ctx.arc(5, -37, 1.7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(0, -33, 2.8, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // 7. 무대 이펙트 파티클 (실수 시 음표 이탈/땀방울, 매력 시 하트/반짝이)
+            if (currentMood === 'mistake') {
+                ctx.font = '16px sans-serif';
+                ctx.fillText('💦', cx + 22, cy - 88 + Math.sin(tSec * 12) * 4);
+                ctx.fillText('🎵?', cx - 38, cy - 82 - Math.cos(tSec * 12) * 4);
+            } else if (currentMood === 'charm' || currentMood === 'ending') {
+                ctx.font = '16px sans-serif';
+                ctx.fillText('💖', cx + 24, cy - 92 - Math.abs(Math.sin(tSec * 6)) * 8);
+                ctx.fillText('✨', cx - 34, cy - 86 - Math.abs(Math.cos(tSec * 6)) * 8);
+            }
+        }
+
+        function drawArm(ctx, x, y, a1, l1, a2, l2, skinColor) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(a1);
+
+            ctx.strokeStyle = skinColor;
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, l1);
+            ctx.stroke();
+
+            ctx.translate(0, l1);
+            ctx.rotate(a2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, l2);
+            ctx.stroke();
+
+            // 손
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.arc(0, l2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawLimb(ctx, x, y, a1, l1, a2, l2, skinColor, bootColor) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(a1);
+
+            // 허벅지
+            ctx.strokeStyle = skinColor;
+            ctx.lineWidth = 5.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, l1);
+            ctx.stroke();
+
+            ctx.translate(0, l1);
+            ctx.rotate(a2);
+
+            // 무릎 아래 화이트 롱부츠
+            ctx.strokeStyle = bootColor;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, l2);
+            ctx.stroke();
+
+            // 부츠 발끝
+            ctx.fillStyle = bootColor;
+            ctx.beginPath();
+            ctx.ellipse(2, l2, 5, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function skipStageToEnd() {
+            if (stageInterval) clearInterval(stageInterval);
+            const t = trainees[r1Index];
+            stageProgress = 100;
+            document.getElementById('stage-progress-bar').style.width = '100%';
+            t.stageEvents.forEach((ev, idx) => {
+                if (!triggeredEvents.has(idx)) {
+                    triggeredEvents.add(idx);
+                    triggerStageEvent(t, ev);
+                }
+            });
+            finishStagePerformance(t);
+        }
+
+        function triggerStageEvent(trainee, ev) {
+            const bannerEl = document.getElementById('stage-event-banner');
+            const fxEl = document.getElementById('r1-stage-fx');
+            const crowdTextEl = document.getElementById('crowd-reaction-text');
+            const hypeEl = document.getElementById('crowd-hype-score');
+
+            currentHype = Math.max(15, Math.min(100, currentHype + ev.hypeDelta));
+            hypeEl.textContent = `${currentHype}%`;
+            fxEl.textContent = ev.fx;
+            crowdTextEl.textContent = ev.crowd;
+
+            if (moodResetTimer) clearTimeout(moodResetTimer);
+
+            if (ev.type === 'mistake') {
+                // 돌발 실수 연출 (전신 캐릭터 휘청 모션 + 경고 말풍선)
+                currentMood = 'mistake';
+                bannerEl.innerHTML = `
+                    <span class="event-bubble bg-amber-500/90 text-gray-950 font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full font-sans-kr shadow-lg">
+                        ${ev.title}
+                    </span>
+                `;
+                moodResetTimer = setTimeout(() => {
+                    if (stageProgress < 100) currentMood = 'dance';
+                }, 850);
+            } else {
+                // 매력 발산 연출 (전신 하이 포즈/윙크 + 핑크 네온 말풍선)
+                currentMood = 'charm';
+                bannerEl.innerHTML = `
+                    <span class="event-bubble bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full font-sans-kr border border-pink-200 shadow-lg">
+                        ${ev.title}
+                    </span>
+                `;
+                moodResetTimer = setTimeout(() => {
+                    if (stageProgress < 100) currentMood = 'dance';
+                }, 850);
+            }
+
+            if (ev.sound) {
+                playSound(ev.sound, 0.14);
+            }
+        }
+
+        function finishStagePerformance(t) {
+            currentMood = 'ending';
+            document.getElementById('stage-timer-text').textContent = '무대 종료! 등급을 판정해주세요';
+            document.getElementById('r1-live-badge').textContent = '✔ 무대 종료 · 심사 대기';
+            document.getElementById('r1-live-badge').className = 'bg-emerald-600 text-white text-xs px-2.5 py-1 rounded-full font-bold';
+
+            document.getElementById('r1-vocal-eval').textContent = t.vocalText;
+            document.getElementById('r1-charm-eval').textContent = t.charmText;
+            document.getElementById('r1-mistake-eval').textContent = t.mistakeText;
+            document.getElementById('r1-hint').textContent = `"${t.hint}"`;
+        }
+
+        function replayCurrentStage() {
+            loadRound1Trainee();
+        }
+
+        // 1라운드: 심사위원 등급 부여 처리
+        function assignGrade(grade) {
+            if (stageInterval) clearInterval(stageInterval);
+            const t = trainees[r1Index];
+            t.assignedGrade = grade;
+            t.totalPoints += GRADE_BONUS[grade] * 12000;
+
+            const isAccurate = grade === t.idealGrade;
+            if (isAccurate) {
+                accurateJudgements++;
+                t.totalPoints += 35000;
+                playSound([587.33, 783.99, 987.77], 0.16);
+            } else {
+                playSound([440, 523.25], 0.12);
+            }
+
+            const accuracyPct = Math.round((accurateJudgements / (r1Index + 1)) * 100);
+            document.getElementById('judge-accuracy-badge').textContent = `안목 지수: ${accuracyPct}%`;
+
+            const logEl = document.getElementById('r1-log');
+            logEl.innerHTML = isAccurate
+                ? `✨ <strong>[정확한 심사!]</strong> ${t.name} 연습생에게 <strong>${grade}등급</strong>을 부여했습니다! (실력에 딱 맞는 평가로 보너스 득표 획득!)`
+                : `📋 ${t.name} 연습생에게 <strong>${grade}등급</strong>을 부여했습니다. (트레이너 예상 등급: ${t.idealGrade}등급)`;
+
+            renderGradeBoard();
+
+            r1Index++;
+            if (r1Index < trainees.length) {
+                loadRound1Trainee();
+            } else {
+                // 1라운드 종료 후 2라운드 타이틀곡 센터 선발전 & 등급 재조정으로 이동
+                setTimeout(startCenterSelectionStage, 250);
+            }
+        }
+
+        // ==========================================
+        // 1-2. 2라운드: 타이틀곡 센터 선발전 & 등급 재조정
+        // ==========================================
+        const GRADE_ORDER = ['A', 'B', 'C', 'D', 'F'];
+
+        function startCenterSelectionStage() {
+            document.getElementById('round1-screen').classList.add('hidden');
+            document.getElementById('center-screen').classList.remove('hidden');
+            document.getElementById('phase-badge').textContent = 'STAGE 2. 센터 선발 & 등급 재조정';
+            renderCenterAndRegradeUI();
+        }
+
+        function renderCenterAndRegradeUI() {
+            const regradeEl = document.getElementById('regrade-list');
+            regradeEl.innerHTML = '';
+
+            trainees.forEach((t, idx) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.onclick = () => cycleTraineeGrade(idx);
+                item.className = 'flex items-center justify-between bg-gray-900 hover:bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-left cursor-pointer transition';
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">${t.emoji}</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">${t.name}</div>
+                            <div class="text-[10px] text-gray-400 font-sans-kr">${t.role}</div>
+                        </div>
+                    </div>
+                    <span class="grade-${t.assignedGrade} border px-2.5 py-0.5 rounded-lg text-xs font-black">
+                        ${t.assignedGrade} ↻
+                    </span>
+                `;
+                regradeEl.appendChild(item);
+            });
+
+            // 상위권(A등급 우선, 부족하면 B등급 포함) 3명을 타이틀곡 센터 후보로 노출
+            const sortedForCenter = [...trainees].sort((a, b) => {
+                const gDiff = GRADE_ORDER.indexOf(a.assignedGrade) - GRADE_ORDER.indexOf(b.assignedGrade);
+                if (gDiff !== 0) return gDiff;
+                return b.totalPoints - a.totalPoints;
+            });
+            const candidates = sortedForCenter.slice(0, 3);
+
+            const candEl = document.getElementById('center-candidates');
+            candEl.innerHTML = '';
+            candidates.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'bg-black/60 border border-amber-400/50 rounded-xl p-3 flex items-center justify-between gap-2';
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-3xl">${c.emoji}</span>
+                        <div>
+                            <div class="font-bold text-white flex items-center gap-1.5">
+                                ${c.name}
+                                <span class="grade-${c.assignedGrade} border text-[10px] px-1.5 rounded">${c.assignedGrade}</span>
+                            </div>
+                            <div class="text-[11px] text-amber-200 font-sans-kr">${c.charmText}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="pickSignalSongCenter('${c.id}')" class="shrink-0 bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs px-3 py-2 rounded-xl cursor-pointer shadow">
+                        센터 지목 👑
+                    </button>
+                `;
+                candEl.appendChild(card);
+            });
+        }
+
+        function cycleTraineeGrade(idx) {
+            const t = trainees[idx];
+            const oldGrade = t.assignedGrade;
+            const nextIdx = (GRADE_ORDER.indexOf(oldGrade) + 1) % GRADE_ORDER.length;
+            const newGrade = GRADE_ORDER[nextIdx];
+            t.assignedGrade = newGrade;
+            t.totalPoints += (GRADE_BONUS[newGrade] - GRADE_BONUS[oldGrade]) * 12000;
+            playSound([523.25, 659.25], 0.1);
+            renderCenterAndRegradeUI();
+        }
+
+        function pickSignalSongCenter(centerId) {
+            const centerTrainee = trainees.find(t => t.id === centerId);
+            if (centerTrainee) {
+                centerTrainee.isSignalCenter = true;
+                centerTrainee.totalPoints += 120000;
+            }
+            playSound([587.33, 783.99, 1046.5], 0.2);
+            document.getElementById('center-screen').classList.add('hidden');
+            startRound2();
+        }
+
+        // 오른쪽 등급 현황판 렌더링
+        function renderGradeBoard() {
+            const board = document.getElementById('grade-board');
+            board.innerHTML = '';
+
+            ['A', 'B', 'C', 'D', 'F'].forEach(g => {
+                const membersInGrade = trainees.filter(t => t.assignedGrade === g);
+                const row = document.createElement('div');
+                row.className = 'bg-black/50 border border-gray-700 rounded-2xl p-2.5 flex items-center gap-3';
+
+                const badge = `<span class="grade-${g} border w-9 h-9 rounded-xl flex items-center justify-center font-black text-lg shrink-0">${g}</span>`;
+                const chips = membersInGrade.length > 0
+                    ? membersInGrade.map(m => `<span class="bg-white/10 border border-white/20 px-2.5 py-1 rounded-full text-xs sm:text-sm">${m.emoji} ${m.name}</span>`).join('')
+                    : `<span class="text-xs text-gray-500 font-sans-kr">배정된 연습생 없음</span>`;
+
+                row.innerHTML = `${badge}<div class="flex flex-wrap gap-1.5">${chips}</div>`;
+                board.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // 2. 2라운드: 1:1 라이벌 포지션 배틀 심사
+        // ==========================================
+        function startRound2() {
+            document.getElementById('round1-screen').classList.add('hidden');
+            document.getElementById('center-screen').classList.add('hidden');
+            document.getElementById('round2-screen').classList.remove('hidden');
+            document.getElementById('phase-badge').textContent = 'STAGE 3. 라이벌 배틀 평가';
+
+            // 점수 순 정렬 후 인접한 순위끼리 6개의 빅매치 대진표 구성
+            const sorted = [...trainees].sort((a, b) => b.totalPoints - a.totalPoints);
+            battlePairs = [];
+            for (let i = 0; i < sorted.length; i += 2) {
+                battlePairs.push([sorted[i], sorted[i + 1]]);
+            }
+            battleIndex = 0;
+            loadBattleMatch();
+        }
+
+        function loadBattleMatch() {
+            const [leftT, rightT] = battlePairs[battleIndex];
+            const sortedAll = [...trainees].sort((a, b) => b.totalPoints - a.totalPoints);
+
+            document.getElementById('r2-match-info').textContent =
+                `매치 ${battleIndex + 1} / ${battlePairs.length} — 더 강렬한 무대를 보여준 연습생에게 베네핏 150,000표를 부여하세요!`;
+
+            // 왼쪽 카드
+            document.getElementById('b-left-emoji').textContent = leftT.emoji;
+            document.getElementById('b-left-name').textContent = leftT.name;
+            document.getElementById('b-left-role').textContent = `포지션: ${leftT.role}`;
+            document.getElementById('b-left-grade').textContent = `${leftT.assignedGrade}등급`;
+            document.getElementById('b-left-grade').className = `grade-${leftT.assignedGrade} border px-2.5 py-0.5 rounded-full text-xs font-bold`;
+            document.getElementById('b-left-point').textContent = leftT.battlePoint;
+            document.getElementById('b-left-rank').textContent = `${sortedAll.findIndex(x => x.id === leftT.id) + 1}위`;
+
+            // 오른쪽 카드
+            document.getElementById('b-right-emoji').textContent = rightT.emoji;
+            document.getElementById('b-right-name').textContent = rightT.name;
+            document.getElementById('b-right-role').textContent = `포지션: ${rightT.role}`;
+            document.getElementById('b-right-grade').textContent = `${rightT.assignedGrade}등급`;
+            document.getElementById('b-right-grade').className = `grade-${rightT.assignedGrade} border px-2.5 py-0.5 rounded-full text-xs font-bold`;
+            document.getElementById('b-right-point').textContent = rightT.battlePoint;
+            document.getElementById('b-right-rank').textContent = `${sortedAll.findIndex(x => x.id === rightT.id) + 1}위`;
+        }
+
+        function voteBattle(winnerSide) {
+            const winner = battlePairs[battleIndex][winnerSide];
+            winner.totalPoints += 150000; // 현장 평가 베네핏 부여
+            playSound([523.25, 659.25, 1046.5], 0.18);
+
+            battleIndex++;
+            if (battleIndex < battlePairs.length) {
+                loadBattleMatch();
+            } else {
+                startConceptEvaluationStage();
+            }
+        }
+
+        // ==========================================
+        // 2-2. 4라운드: 1차 순위 발표식 (방출) & 콘셉트 평가
+        // ==========================================
+        let top10Survivors = [];
+        let eliminatedEarly = [];
+
+        function startConceptEvaluationStage() {
+            document.getElementById('round2-screen').classList.add('hidden');
+            document.getElementById('concept-screen').classList.remove('hidden');
+            document.getElementById('phase-badge').textContent = 'STAGE 4. 1차 방출 & 콘셉트 평가';
+
+            const sorted = [...trainees].sort((a, b) => b.totalPoints - a.totalPoints);
+            top10Survivors = sorted.slice(0, 10);
+            eliminatedEarly = sorted.slice(10);
+
+            document.getElementById('cut-names').textContent =
+                eliminatedEarly.map(e => `${e.emoji}${e.name}`).join(', ');
+
+            // 상위 10명을 기본 5:5 콘셉트 팀으로 자동 배정
+            top10Survivors.forEach((t, idx) => {
+                t.conceptTeam = idx % 2 === 0 ? 'A' : 'B';
+            });
+
+            renderConceptTeams();
+        }
+
+        function renderConceptTeams() {
+            const teamAEl = document.getElementById('concept-team-a');
+            const teamBEl = document.getElementById('concept-team-b');
+            teamAEl.innerHTML = '';
+            teamBEl.innerHTML = '';
+
+            top10Survivors.forEach(t => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.onclick = () => {
+                    t.conceptTeam = t.conceptTeam === 'A' ? 'B' : 'A';
+                    playSound([493.88, 659.25], 0.1);
+                    renderConceptTeams();
+                };
+                chip.className = 'bg-white/10 hover:bg-white/20 border border-white/25 px-3 py-1.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition';
+                chip.innerHTML = `<span>${t.emoji}</span><span class="font-bold">${t.name}</span><span class="text-[10px] text-amber-300">⇄</span>`;
+
+                if (t.conceptTeam === 'A') teamAEl.appendChild(chip);
+                else teamBEl.appendChild(chip);
+            });
+        }
+
+        function selectWinningConcept(winningTeam) {
+            top10Survivors.forEach(t => {
+                if (t.conceptTeam === winningTeam) {
+                    t.totalPoints += 100000;
+                }
+            });
+            playSound([523.25, 659.25, 783.99, 1046.5], 0.25);
+            document.getElementById('concept-screen').classList.add('hidden');
+            showFinalCeremony();
+        }
+
+        // ==========================================
+        // 3. 파이널 생방송 TOP 8 순위 발표식
+        // ==========================================
+        function showFinalCeremony() {
+            document.getElementById('round2-screen').classList.add('hidden');
+            document.getElementById('concept-screen').classList.add('hidden');
+            document.getElementById('final-screen').classList.remove('hidden');
+            document.getElementById('phase-badge').textContent = 'FINAL. 하츠투하츠 데뷔조 확정';
+
+            playSound([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.35);
+
+            // 최종 투표 합산 정렬 (1차 방출자 2명은 11~12위로 고정)
+            const sortedSurvivors = [...top10Survivors].sort((a, b) => b.totalPoints - a.totalPoints);
+            const finalRanking = [...sortedSurvivors, ...eliminatedEarly];
+
+            // 1위 센터 표시
+            const first = finalRanking[0];
+            document.getElementById('final-1st-emoji').textContent = first.emoji;
+            document.getElementById('final-1st-name').textContent = `${first.name} (${first.agency})`;
+            document.getElementById('final-1st-score').textContent =
+                `최종 득표수: ${first.totalPoints.toLocaleString()}표 · 심사 등급 [${first.assignedGrade}]${first.isSignalCenter ? ' · 초대 센터 👑' : ''}`;
+
+            // 2위 ~ 8위 데뷔 멤버 표시
+            const debutGrid = document.getElementById('debut-grid');
+            debutGrid.innerHTML = '';
+            for (let i = 1; i < 8; i++) {
+                const m = finalRanking[i];
+                const card = document.createElement('div');
+                card.className = 'bg-gradient-to-b from-pink-950/70 to-gray-900 border border-pink-400/60 rounded-2xl p-3 flex flex-col items-center shadow-md';
+                card.innerHTML = `
+                    <span class="bg-pink-600 text-white text-xs px-2.5 py-0.5 rounded-full font-bold mb-1">최종 ${i + 1}위</span>
+                    <span class="text-4xl my-1">${m.emoji}</span>
+                    <span class="text-lg font-bold text-white">${m.name}</span>
+                    <span class="text-[11px] text-pink-200 font-sans-kr">${m.totalPoints.toLocaleString()}표</span>
+                `;
+                debutGrid.appendChild(card);
+            }
+
+            // 9위 ~ 12위 탈락 연습생 표시
+            const elimList = document.getElementById('eliminated-list');
+            elimList.innerHTML = '';
+            for (let i = 8; i < finalRanking.length; i++) {
+                const m = finalRanking[i];
+                const isFirstCut = i >= 10;
+                const tag = document.createElement('span');
+                tag.className = 'bg-gray-800 border border-gray-600 text-gray-300 px-3 py-1 rounded-full';
+                tag.textContent = `${i + 1}위 ${m.emoji} ${m.name} (${isFirstCut ? '1차 방출' : m.totalPoints.toLocaleString() + '표'})`;
+                elimList.appendChild(tag);
+            }
+        }
+
+        function restartAudition() {
+            document.getElementById('final-screen').classList.add('hidden');
+            document.getElementById('center-screen').classList.add('hidden');
+            document.getElementById('concept-screen').classList.add('hidden');
+            document.getElementById('intro-screen').classList.remove('hidden');
+            document.getElementById('phase-badge').textContent = 'STAGE 1. 소속사 등급 평가';
+        }
+    </script>
+</body>
+</html>
